@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from astrmesh.common.canonical_json import canonical_hash
 from astrmesh.contracts.code_tables import CodeTableError, CodeTables, load_code_tables
@@ -62,6 +63,45 @@ def _require_utc(name: str, value: datetime) -> None:
 def _require_non_empty(name: str, value: str) -> None:
     if not isinstance(value, str) or not value:
         raise RevisionError(f"{name} must be a non-empty string")
+
+
+def _payload_dict(
+    *,
+    canonical_event_id: str,
+    source_id: str,
+    event_id: str,
+    revision: int,
+    operation: EventOperation,
+    source_kind: SourceKind,
+    category: str,
+    severity: str,
+    area: str,
+    issued_at: datetime,
+    effective_at: datetime,
+    expires_at: datetime | None,
+    title: str,
+    short_text: str,
+    drill: bool,
+    actor_id: str,
+) -> dict[str, Any]:
+    return {
+        "canonical_event_id": canonical_event_id,
+        "source_id": source_id,
+        "event_id": event_id,
+        "revision": revision,
+        "operation": operation.value,
+        "source_kind": source_kind.value,
+        "category": category,
+        "severity": severity,
+        "area": area,
+        "issued_at": issued_at.isoformat(),
+        "effective_at": effective_at.isoformat(),
+        "expires_at": expires_at.isoformat() if expires_at is not None else None,
+        "title": title,
+        "short_text": short_text,
+        "drill": drill,
+        "actor_id": actor_id,
+    }
 
 
 @dataclass(frozen=True)
@@ -135,24 +175,24 @@ class CanonicalEventRevision:
             except CodeTableError as error:
                 raise RevisionError(str(error)) from error
 
-        payload = {
-            "canonical_event_id": canonical_event_id,
-            "source_id": source_id,
-            "event_id": event_id,
-            "revision": revision,
-            "operation": operation.value,
-            "source_kind": source_kind.value,
-            "category": category,
-            "severity": severity,
-            "area": area,
-            "issued_at": issued_at.isoformat(),
-            "effective_at": effective_at.isoformat(),
-            "expires_at": expires_at.isoformat() if expires_at is not None else None,
-            "title": title,
-            "short_text": short_text,
-            "drill": drill,
-            "actor_id": actor_id,
-        }
+        payload = _payload_dict(
+            canonical_event_id=canonical_event_id,
+            source_id=source_id,
+            event_id=event_id,
+            revision=revision,
+            operation=operation,
+            source_kind=source_kind,
+            category=category,
+            severity=severity,
+            area=area,
+            issued_at=issued_at,
+            effective_at=effective_at,
+            expires_at=expires_at,
+            title=title,
+            short_text=short_text,
+            drill=drill,
+            actor_id=actor_id,
+        )
         return cls(
             canonical_event_id=canonical_event_id,
             source_id=source_id,
@@ -171,6 +211,53 @@ class CanonicalEventRevision:
             drill=drill,
             actor_id=actor_id,
             normalized_hash=canonical_hash(payload),
+        )
+
+    def canonical_payload(self) -> dict[str, Any]:
+        return _payload_dict(
+            canonical_event_id=self.canonical_event_id,
+            source_id=self.source_id,
+            event_id=self.event_id,
+            revision=self.revision,
+            operation=self.operation,
+            source_kind=self.source_kind,
+            category=self.category,
+            severity=self.severity,
+            area=self.area,
+            issued_at=self.issued_at,
+            effective_at=self.effective_at,
+            expires_at=self.expires_at,
+            title=self.title,
+            short_text=self.short_text,
+            drill=self.drill,
+            actor_id=self.actor_id,
+        )
+
+    @classmethod
+    def from_stored_payload(
+        cls, payload: dict[str, Any], normalized_hash: str
+    ) -> "CanonicalEventRevision":
+        expires_raw = payload["expires_at"]
+        return cls(
+            canonical_event_id=str(payload["canonical_event_id"]),
+            source_id=str(payload["source_id"]),
+            event_id=str(payload["event_id"]),
+            revision=int(payload["revision"]),
+            operation=EventOperation(payload["operation"]),
+            source_kind=SourceKind(payload["source_kind"]),
+            category=str(payload["category"]),
+            severity=str(payload["severity"]),
+            area=str(payload["area"]),
+            issued_at=datetime.fromisoformat(str(payload["issued_at"])),
+            effective_at=datetime.fromisoformat(str(payload["effective_at"])),
+            expires_at=(
+                datetime.fromisoformat(str(expires_raw)) if expires_raw is not None else None
+            ),
+            title=str(payload["title"]),
+            short_text=str(payload["short_text"]),
+            drill=bool(payload["drill"]),
+            actor_id=str(payload["actor_id"]),
+            normalized_hash=normalized_hash,
         )
 
 
