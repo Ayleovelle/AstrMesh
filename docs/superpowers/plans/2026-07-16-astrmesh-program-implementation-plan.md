@@ -52,20 +52,22 @@ src/astrmesh/transport/        raw-frame port and Lab/Meshtastic adapters
 src/astrmesh/lab/              deterministic clock, nodes, scenarios, trace and replay
 src/astrmesh/terminal/         durable inbox, proposals, ACTION_RESULT projection
 src/astrmesh/runtime/          composition root, loopback API and CLI
+src/astrmesh/storage/          runtime SQLite connection, schema and migration runner; owns EventGrid-owned and Sidecar-owned tables as separate logical ledgers, holds no domain logic
 tools/g0/                      independent reference codec and evidence helpers; src cannot import it
 web/eventgrid/                 five-view EventGrid React client
 web/terminal/                  compact offline Terminal React client
 tests/                         architecture, unit, contract, golden, integration, e2e and G0 tests
 ```
 
-Ownership invariants are enforced with architecture tests:
+Ownership invariants. Each tag states how strongly the rule is guarded *today*: `[import-test]` is actively enforced by `tests/architecture/test_dependency_boundaries.py` against real code; `[pending]` has no test surface yet because the owning package is still an empty stub, so the rule is documented but unproven until real code lands; `[runtime]` cannot be checked by import-graph scanning at all and needs a data/query-layer audit once `storage` and migrations exist. The import-test rules pass right now mainly because the guarded packages are stubs — a green result means "no violation yet", not "the boundary has been exercised against real code".
 
-- EventGrid code cannot query Sidecar-owned tables.
-- Sidecar code cannot import `astrmesh.eventgrid`.
-- Production `src/` code cannot import `tools.g0`.
-- Auth and notification modules cannot read Sidecar tables or reinterpret transport observations as human actions.
-- Future external adapters can use only the versioned API/ports; they cannot import Runtime internals, read databases, or hold serial handles.
-- The transport layer accepts and emits raw frames and observations only.
+- `[runtime]` EventGrid code cannot query Sidecar-owned tables. (No import scan can prove this; enforce through the storage layer's table-ownership boundary once it exists.)
+- `[import-test]` Sidecar code cannot import `astrmesh.eventgrid`.
+- `[import-test]` Production `src/` code cannot import `tools.g0`.
+- `[import-test]` + `[runtime]` Auth and notification modules cannot read Sidecar tables (import half is scanned) or reinterpret transport observations as human actions (behavioral half needs a runtime check, not yet written).
+- `[pending]` Future external adapters can use only the versioned API/ports; they cannot import Runtime internals, read databases, or hold serial handles.
+- `[pending]` The transport layer accepts and emits raw frames and observations only.
+- `[pending]` + `[runtime]` The storage layer owns database access and migrations only; it holds no EventGrid or Sidecar domain logic, and neither ledger reaches across storage to read the other's tables.
 
 ## 3. Program Sequence
 
@@ -83,17 +85,23 @@ Deliverables:
 - [ ] Hardware/firmware/profile inventory probe that records absence as evidence instead of guessing.
 - [ ] Pure EventGrid revision/merge and persistence behavior that does not depend on a frozen wire format.
 
-Exit command:
+Exit command (target state — the full pytest form runs only after every Milestone A task below has created its test directories):
 
 ```powershell
 uv lock --check
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
-uv run pytest tests/architecture tests/unit/evidence tests/g0 tests/unit/eventgrid -q
+uv run pytest tests/architecture tests/unit/evidence tests/g0 tests/unit/eventgrid tests/unit/auth tests/contract tests/integration -q
 ```
 
-Expected result: all listed checks pass; `astrmesh-g0 verify` remains non-zero with explicit missing-hardware evidence until real G0 inputs exist.
+`uv lock` / `uv run` need a warmed uv cache or network — on a cold offline clone read section 7 (Offline Provisioning) first. Until the code-table, domain-model, auth, storage and g0-CLI tasks create `tests/g0`, `tests/unit/eventgrid`, `tests/unit/auth`, `tests/contract` and `tests/integration`, the currently-runnable form is (bare `uv run pytest` also selects every existing test):
+
+```powershell
+uv run pytest tests/architecture tests/unit/evidence -q
+```
+
+Expected result: all listed checks pass on the paths that exist; `astrmesh-g0 verify` remains non-zero with explicit missing-hardware evidence until real G0 inputs exist.
 
 ### Milestone B: G0 Risk Freeze
 
@@ -119,9 +127,9 @@ Expected result: exit 0 only when every G0 entry is PASS and every referenced fi
 
 ### Milestone C: P0.1 Thin Real Slice
 
-Execute the P0.1 tasks in the core plan after the relevant G0 profiles are active.
+Create `docs/superpowers/plans/2026-07-16-astrmesh-p01-thin-slice-implementation-plan.md` only after G0 is PASS and the relevant G0 profiles are active. The core G0/P0.1 plan intentionally stops at pure EventGrid revision/merge/persistence plus the G0 evidence CLI, and its "Exact Post-G0 Sequence" defers all transport, Terminal Agent, MeshCAP wire, the `astrmesh-e2e` runner and API work to this new plan. That plan must break the deliverables below and the `astrmesh-e2e` CLI into task-by-task RED/GREEN steps and register the `astrmesh-e2e` console script; do not freehand this slice outside the test-first discipline that D/E/F also require.
 
-Deliverables:
+Deliverables (planned and executed inside the P0.1 plan, never ad hoc):
 
 - [ ] `RESOURCE_LOW CREATE r1` atomically commits Canonical revision, EventHead, audit, and Outbox.
 - [ ] Sidecar independently commits InboxDedup, DeliveryJob, and `INTENT_ACCEPTED`.
@@ -217,3 +225,14 @@ Use subagent-driven development with one implementation task at a time. After ea
 4. Open findings return to the implementer and are re-reviewed before the next task.
 
 At milestone boundaries, run an independent red-team and verification pass. Never leave completed or idle subagents open after their result is integrated.
+
+## 7. Offline Provisioning
+
+The target build machine is frequently offline (firewalled). No milestone may assume live network access mid-execution; provisioning happens in explicit, logged network windows before the offline work begins.
+
+- Cold-clone bootstrap: `winget install uv` runs only when uv is absent AND a source is reachable; otherwise install uv from a pre-staged installer. Pin pre-commit hook revisions explicitly and do NOT run `pre-commit autoupdate` offline (it contacts each hook's remote for the latest tag). Warm the uv cache with `uv sync` during a network window so later `uv lock --check` / `uv run` work offline.
+- New Python dependencies (FastAPI/uvicorn added at Milestone C, etc.): add to `pyproject.toml` and refresh `uv.lock` during a network window, or vendor wheels into a local wheelhouse referenced by `uv`; never let a milestone stall on a first-time resolve offline.
+- Second toolchain (Milestone C/E): React 19 + Vite + Playwright need `npm install` and `playwright install` (which downloads browser binaries). Provision the npm cache and Playwright browsers during a network window, or point at an internal mirror, before web scaffolding begins.
+- Any gate command that shells to an external validator must resolve it via an environment variable or a repo-vendored path, never a user-home absolute path, so the gate is reproducible on any machine.
+
+If a required artifact is not yet provisioned, the affected task is BLOCKED with that recorded as evidence — it is never worked around by fabricating a result.
