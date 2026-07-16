@@ -130,6 +130,31 @@ def test_fully_signed_v2_manifest_verifies(tmp_path: Path) -> None:
     assert result.issues == ()
 
 
+def test_generator_without_generate_capability_is_rejected(tmp_path: Path) -> None:
+    private_key = Ed25519PrivateKey.generate()
+    public_hex = private_key.public_key().public_bytes_raw().hex()
+    registry = ActorRegistry.from_actors(
+        (
+            Actor("gen-operator", "Gen", (), "active", ("approve",)),
+            Actor(
+                "rev-operator",
+                "Rev",
+                (),
+                "active",
+                ("generate", "approve"),
+                (ActorKey(APPROVER_KEY_ID, "ed25519", public_hex, "active"),),
+            ),
+        )
+    )
+
+    result = verify_g0_manifest(
+        _write_manifest(tmp_path, _signed_entries(private_key)), registry=registry
+    )
+
+    assert result.passed is False
+    assert "GENERATOR_NOT_AUTHORIZED" in {issue.code for issue in result.issues}
+
+
 def test_v2_pass_without_approval_is_rejected(tmp_path: Path) -> None:
     private_key = Ed25519PrivateKey.generate()
     registry = _registry(private_key.public_key().public_bytes_raw().hex())

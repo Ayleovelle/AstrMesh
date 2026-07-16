@@ -528,6 +528,14 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
                             "generator must resolve to an active registered actor",
                         )
                     )
+                elif not generator_actor.can("generate"):
+                    issues.append(
+                        issue(
+                            "GENERATOR_NOT_AUTHORIZED",
+                            artifact_id,
+                            "generator lacks the generate capability",
+                        )
+                    )
                 if approver_actor is None or not approver_actor.is_active():
                     issues.append(
                         issue(

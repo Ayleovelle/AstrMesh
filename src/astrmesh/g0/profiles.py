@@ -96,6 +96,15 @@ def load_candidate(
     inventory = _read_json_object(artifact_dir / "hardware-inventory.json", "hardware inventory")
     hardware_ready = _hardware_ready(inventory)
 
+    # Bind the candidate to its own manifest: the evidence a candidate points at
+    # must be for this profile, so a candidate cannot borrow another profile's
+    # signed manifest and claim its gate signal.
+    manifest_document = _read_json_object(manifest_path, "manifest")
+    if manifest_document.get("profile_id") != profile_id:
+        raise CandidateProfileError(
+            f"candidate profile_id {profile_id!r} does not match its manifest profile_id"
+        )
+
     verification = verify_g0_manifest(manifest_path)
 
     if require_gate_state is not None and (

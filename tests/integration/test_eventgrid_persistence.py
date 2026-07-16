@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from astrmesh.eventgrid.service import CommandConflictError, EventGridService
+from astrmesh.eventgrid.service import CommandConflictError, EventGridError, EventGridService
 from astrmesh.storage.database import open_runtime_database
 from tests.factories import local_resource_low_command
 
@@ -63,3 +63,15 @@ def test_same_command_different_content_conflicts(tmp_path: Path) -> None:
         service.create_local_event(tampered)
 
     assert table_count(connection, "eg_revision") == 1
+
+
+def test_same_content_under_new_command_id_raises_domain_error(tmp_path: Path) -> None:
+    connection = open_runtime_database(tmp_path / "runtime.db")
+    service = EventGridService(connection)
+    service.create_local_event(local_resource_low_command("cmd-a"))
+
+    with pytest.raises(EventGridError):
+        service.create_local_event(local_resource_low_command("cmd-b"))
+
+    for table in ("eg_revision", "eg_head", "eg_audit", "eg_outbox"):
+        assert table_count(connection, table) == 1

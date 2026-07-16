@@ -16,6 +16,8 @@ from typing import Any
 from astrmesh.g0.hardware_probe import probe_hardware
 from astrmesh.g0.profiles import CandidateProfile, CandidateProfileError, load_candidate
 
+_MALFORMED_CODES = frozenset({"INVALID_MANIFEST", "DUPLICATE_JSON_KEY"})
+
 
 def _read_manifest(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -43,7 +45,7 @@ def _verify(candidate_path: str) -> int:
     manifest = _read_manifest(candidate.manifest_path)
     overall = manifest.get("overall_status")
     _print_status(candidate, manifest)
-    malformed = any(issue.code == "INVALID_MANIFEST" for issue in candidate.verification.issues)
+    malformed = any(issue.code in _MALFORMED_CODES for issue in candidate.verification.issues)
     if overall == "PASS":
         if candidate.verification.passed and candidate.gate_state == "G0_PASS":
             return 0

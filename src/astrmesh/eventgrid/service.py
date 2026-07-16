@@ -112,6 +112,11 @@ class EventGridService:
             if self._before_commit is not None:
                 self._before_commit()
             self._connection.execute("COMMIT")
+        except sqlite3.IntegrityError as error:
+            self._connection.execute("ROLLBACK")
+            raise EventGridError(
+                f"identical content was already committed under a different command id: {error}"
+            ) from error
         except BaseException:
             self._connection.execute("ROLLBACK")
             raise
