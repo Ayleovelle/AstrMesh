@@ -537,7 +537,7 @@ Expected: FAIL because the model/merge modules do not exist.
 
 Define closed enums EventOperation CREATE/UPDATE/CANCEL/CLEAR, EventState ACTIVE/CANCELLED/CLEARED, and SourceKind LOCAL_ADMIN/VERIFIED_SOURCE/FIELD_UNVERIFIED.
 
-Define frozen CanonicalEventRevision, EventHead and MergeResult dataclasses. The local constructor requires a positive revision, UTC-aware timestamps, expires_at after effective_at for CREATE/UPDATE, a complete snapshot, and a normalized_hash. It never fills missing source facts.
+Define frozen CanonicalEventRevision, EventHead and MergeResult dataclasses. The local constructor requires a positive revision, UTC-aware timestamps, expires_at after effective_at for CREATE/UPDATE, a complete snapshot, and a normalized_hash. It never fills missing source facts. The constructor also loads `contracts/codes/code-tables-v0.json` (the versioned source of truth from Task 4) and rejects any category, severity, area, receipt, need or task value absent from it, so the domain model can never silently drift from the code table. Write this as a RED test first: constructing a revision with category "NOT_IN_TABLE" must raise before any code-table validation code is added.
 
 - [ ] **Step 4: implement canonical internal bytes**
 
@@ -612,6 +612,49 @@ def test_system_admin_without_publish_grant_is_denied() -> None:
         environment="PRODUCTION",
     )
     assert decision.allowed is False
+
+
+def test_expired_grant_is_denied() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    evaluated_at = datetime(2026, 7, 16, tzinfo=UTC)
+    actor = ActorAuthorization(
+        actor_id="operator-001",
+        roles=("VALET",),
+        grants=(
+            Grant(
+                area="B_ZONE",
+                action="PUBLISH_EVENT",
+                environment="PRODUCTION",
+                expires_at=evaluated_at - timedelta(hours=1),
+            ),
+        ),
+        projection_revision=1,
+    )
+    decision = authorize(
+        actor,
+        area="B_ZONE",
+        action="PUBLISH_EVENT",
+        environment="PRODUCTION",
+        now=evaluated_at,
+    )
+    assert decision.allowed is False
+
+
+def test_non_positive_projection_revision_is_denied() -> None:
+    actor = ActorAuthorization(
+        actor_id="operator-001",
+        roles=("VALET",),
+        grants=(Grant(area="B_ZONE", action="PUBLISH_EVENT", environment="PRODUCTION"),),
+        projection_revision=0,
+    )
+    decision = authorize(
+        actor,
+        area="B_ZONE",
+        action="PUBLISH_EVENT",
+        environment="PRODUCTION",
+    )
+    assert decision.allowed is False
 ~~~
 
 - [ ] **Step 2: run authorization RED**
@@ -624,7 +667,7 @@ Expected: FAIL because the auth policy does not exist.
 
 - [ ] **Step 3: implement exact-grant authorization and run GREEN**
 
-Use frozen ActorAuthorization, Grant and AuthorizationDecision dataclasses. authorize allows only an unexpired, exact area + action + environment grant at a positive projection revision. Roles are display/grouping metadata and never imply grants.
+Use frozen ActorAuthorization, Grant and AuthorizationDecision dataclasses. authorize allows only an unexpired, exact area + action + environment grant at a positive projection revision. Grant carries an optional expires_at (None means non-expiring); authorize takes an evaluation time (now, defaulting to current UTC) and denies both expired grants and any actor whose projection_revision is not a positive integer. Observe a RED failure for the expired-grant and non-positive-projection cases before implementing either check. Roles are display/grouping metadata and never imply grants.
 
 ~~~powershell
 uv run pytest tests/unit/auth/test_policy.py -q
@@ -1009,6 +1052,29 @@ def test_probe_without_devices_records_missing_input(tmp_path: Path) -> None:
     assert code == 2
     inventory = (tmp_path / "hardware-inventory.json").read_text(encoding="utf-8")
     assert "BLOCKED_HARDWARE" in inventory
+
+
+def test_show_reports_gate_state_without_mutating_evidence(capsys) -> None:
+    import hashlib
+
+    artifact_dir = Path("artifacts/g0/g0-pending-local-v1")
+
+    def snapshot() -> dict[str, str]:
+        return {
+            str(path): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(artifact_dir.rglob("*"))
+            if path.is_file()
+        }
+
+    before = snapshot()
+    code = main(["show", "--candidate", "profiles/g0-candidate.json"])
+    output = capsys.readouterr().out
+    after = snapshot()
+
+    assert code == 0
+    assert "G0_CANDIDATE" in output
+    assert "BLOCKED_HARDWARE" in output
+    assert before == after
 ~~~
 
 - [ ] **Step 2: run RED**
@@ -1025,7 +1091,7 @@ Commands and exit codes:
 
 - verify: 0 only for independently verified G0_PASS, 1 malformed/FAIL, 2 valid DRAFT/NOT_RUN/BLOCKED_HARDWARE;
 - probe-hardware: inspect only explicitly configured serial targets; absent targets write BLOCKED_HARDWARE and return 2;
-- show: print gate state, artifact states and issues without mutating evidence.
+- show: exit 0; print gate state, artifact states and issues without mutating evidence (read-only status, proven by a RED test that snapshots artifact hashes before and after the call).
 
 Add:
 
@@ -1052,7 +1118,11 @@ Expected: tests PASS. The verifier exits 2 and names all blocked/not-run artifac
 - [ ] **Step 6: run the Python engineering validator and four gates**
 
 ~~~powershell
-python C:\Users\pidan\.codex\plugins\cache\pidan-local-plugins\2718lab-devkit\0.1.0\skills\python-engineering\scripts\validate_project.py "G:\AstrMesh EventGrid"
+# Resolve the 2718lab python-engineering validator via an env var so this gate is reproducible
+# on any machine and not pinned to one user home or devkit version: point PYENG_VALIDATOR at that
+# skill's scripts/validate_project.py. If it is not provisioned, mark this step BLOCKED in evidence
+# rather than skipping it silently.
+python "$env:PYENG_VALIDATOR" .
 uv lock --check
 uv run ruff check .
 uv run ruff format --check .
