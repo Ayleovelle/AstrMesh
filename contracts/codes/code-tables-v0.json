@@ -1,0 +1,79 @@
+{
+  "schema_version": "code-tables-v0",
+  "tables": {
+    "area": [
+      {
+        "code": 1,
+        "symbol": "B_ZONE"
+      }
+    ],
+    "category": [
+      {
+        "code": 1,
+        "symbol": "RESOURCE_LOW"
+      }
+    ],
+    "severity": [
+      {
+        "code": 1,
+        "symbol": "INFO"
+      },
+      {
+        "code": 2,
+        "symbol": "ADVISORY"
+      },
+      {
+        "code": 3,
+        "symbol": "IMPORTANT"
+      }
+    ],
+    "receipt": [
+      {
+        "code": 1,
+        "symbol": "SEEN"
+      },
+      {
+        "code": 2,
+        "symbol": "SAFE"
+      },
+      {
+        "code": 3,
+        "symbol": "NEED"
+      }
+    ],
+    "need": [
+      {
+        "code": 1,
+        "symbol": "WATER"
+      }
+    ],
+    "task_action": [
+      {
+        "code": 1,
+        "symbol": "REPLENISH_WATER"
+      }
+    ],
+    "task_state": [
+      {
+        "code": 1,
+        "symbol": "OPEN"
+      },
+      {
+        "code": 2,
+        "symbol": "CLAIMED"
+      },
+      {
+        "code": 3,
+        "symbol": "IN_PROGRESS"
+      },
+      {
+        "code": 4,
+        "symbol": "COMPLETED"
+      },
+      {
+        "code": 5,
+        "symbol": "CANCELLED"
+      }
+    ]
+  }
+}

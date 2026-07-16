@@ -1,0 +1,7 @@
+{
+  "schema_version": "g0-candidate-v1",
+  "profile_id": "g0-pending-local-v1",
+  "gate_state": "G0_CANDIDATE",
+  "artifact_dir": "artifacts/g0/g0-pending-local-v1",
+  "manifest": "artifacts/g0/g0-pending-local-v1/g0-manifest.json"
+}

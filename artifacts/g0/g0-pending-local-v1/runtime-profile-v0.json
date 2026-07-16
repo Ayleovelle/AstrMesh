@@ -1,0 +1,24 @@
+{
+  "schema_version": "runtime-profile-v0",
+  "profile_id": "g0-pending-local-v1",
+  "status": "DRAFT",
+  "max_event_lifetime_seconds": 7200,
+  "max_offline_retry_seconds": 3600,
+  "clock_tolerance_seconds": 300,
+  "reconciliation_window_seconds": 1800,
+  "tombstone_minimum_seconds": 14400,
+  "offline_window_seconds": 3600,
+  "ttl_quantization_seconds": 60,
+  "retry_backoff": {
+    "base_seconds": 5,
+    "multiplier": 2.0,
+    "max_seconds": 900
+  },
+  "queue_capacity": 10000,
+  "backlog_alert_threshold": 8000,
+  "wal_checkpoint_pages": 1000,
+  "alert_thresholds": {
+    "cpu_p95_percent": 70,
+    "disk_planned_percent": 80
+  }
+}

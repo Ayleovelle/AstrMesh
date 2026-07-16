@@ -1,0 +1,8 @@
+{
+  "schema_version": "hardware-inventory-v0",
+  "profile_id": "g0-pending-local-v1",
+  "evidence_state": "BLOCKED_HARDWARE",
+  "gateway_a": null,
+  "terminal_b": null,
+  "notes": "No Meshtastic devices configured; hardware evidence is blocked."
+}

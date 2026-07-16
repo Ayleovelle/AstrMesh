@@ -1,0 +1,163 @@
+{
+  "schema_version": "g0-manifest-v1",
+  "profile_id": "g0-pending-local-v1",
+  "overall_status": "BLOCKED_HARDWARE",
+  "generated_at": "2026-07-16T00:00:00Z",
+  "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+  "sut_id": "g0-pending-local-v1",
+  "tool_versions": {
+    "astrmesh": "0.1.0.dev1"
+  },
+  "entries": [
+    {
+      "artifact_id": "payload-budget",
+      "status": "BLOCKED_HARDWARE",
+      "evidence_origin": "bench_hardware",
+      "responsible_role": "meshcap-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "resource-budget",
+      "status": "NOT_RUN",
+      "evidence_origin": "simulation",
+      "responsible_role": "sidecar-lab-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "wire-vectors",
+      "status": "NOT_RUN",
+      "evidence_origin": "analytic",
+      "responsible_role": "meshcap-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "threat-model",
+      "status": "DRAFT",
+      "evidence_origin": "analytic",
+      "responsible_role": "security-reviewer",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "code-tables",
+      "status": "DRAFT",
+      "evidence_origin": "analytic",
+      "responsible_role": "eventgrid-domain-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "runtime-profile",
+      "status": "DRAFT",
+      "evidence_origin": "analytic",
+      "responsible_role": "reliability-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "hardware-inventory",
+      "status": "BLOCKED_HARDWARE",
+      "evidence_origin": "bench_hardware",
+      "responsible_role": "hardware-integrator",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "ack-semantics",
+      "status": "BLOCKED_HARDWARE",
+      "evidence_origin": "bench_hardware",
+      "responsible_role": "hardware-integrator",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "terminal-spike",
+      "status": "BLOCKED_HARDWARE",
+      "evidence_origin": "bench_hardware",
+      "responsible_role": "terminal-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    },
+    {
+      "artifact_id": "product-profile",
+      "status": "DRAFT",
+      "evidence_origin": "analytic",
+      "responsible_role": "product-ux-owner",
+      "generator": "",
+      "approver": "",
+      "unresolved_critical_high": 0,
+      "sut_id": "g0-pending-local-v1",
+      "source_sha256": "a06b87a3c904433a01f6d519bdbcaeeb5cfba9047b78822c7925b2d3c33cf740",
+      "environment": {
+        "os": "windows",
+        "minimum_host": "x86_64-python-3.12"
+      }
+    }
+  ]
+}

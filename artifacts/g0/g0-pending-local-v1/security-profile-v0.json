@@ -1,0 +1,14 @@
+{
+  "schema_version": "security-profile-v0",
+  "profile_id": "g0-pending-local-v1",
+  "status": "DRAFT",
+  "unresolved_critical_high": 0,
+  "controls": {
+    "key_action_binding": "candidate",
+    "replay_window_seconds": 120,
+    "csrf_protection": "candidate",
+    "origin_check": "candidate",
+    "rate_limits": "candidate",
+    "revocation": "candidate"
+  }
+}

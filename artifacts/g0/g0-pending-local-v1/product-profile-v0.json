@@ -1,0 +1,11 @@
+{
+  "schema_version": "product-profile-v0",
+  "profile_id": "g0-pending-local-v1",
+  "status": "DRAFT",
+  "minimum_terminal_confirmations": 1,
+  "authorization_projection_offline_seconds": 900,
+  "metric_late_arrival_grace_seconds": 120,
+  "notification_coalescing_seconds": 60,
+  "notification_backlog_threshold": 100,
+  "queue_backlog_threshold": 8000
+}
