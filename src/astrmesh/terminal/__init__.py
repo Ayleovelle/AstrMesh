@@ -1,0 +1,1 @@
+"""Offline Terminal Agent domain."""

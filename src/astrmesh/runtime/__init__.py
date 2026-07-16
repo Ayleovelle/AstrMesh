@@ -1,0 +1,1 @@
+"""AstrMesh runtime composition root."""
