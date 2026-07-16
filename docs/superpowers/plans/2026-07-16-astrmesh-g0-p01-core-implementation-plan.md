@@ -38,7 +38,7 @@ Manifest states are DRAFT, NOT_RUN, BLOCKED_HARDWARE, FAIL and PASS. Each entry 
 - Create: tests/__init__.py
 - Generate: uv.lock
 
-- [ ] **Step 1: initialize the feature branch**
+- [x] **Step 1: initialize the feature branch**
 
 Confirm the existing .git directory is empty, then run:
 
@@ -49,7 +49,7 @@ git status --short --branch
 
 Expected: work/astrmesh-p0 is current and approved specs/plans are untracked. Do not initialize on main.
 
-- [ ] **Step 2: install uv only if absent**
+- [x] **Step 2: install uv only if absent**
 
 The current machine has Python 3.13.14 but uv is absent. Use the official Windows package entry:
 
@@ -60,7 +60,7 @@ uv --version
 
 Expected: a concrete uv version. If WinGet is unavailable, record the actual failure rather than substituting another project package manager.
 
-- [ ] **Step 3: generate the current uv_build stanza**
+- [x] **Step 3: generate the current uv_build stanza**
 
 ~~~powershell
 uv init --build-backend uv
@@ -68,7 +68,7 @@ uv init --build-backend uv
 
 Expected: uv writes its current supported build-system version. Retain that generated stanza verbatim.
 
-- [ ] **Step 4: set exact project/tool sections**
+- [x] **Step 4: set exact project/tool sections**
 
 ~~~toml
 [project]
@@ -108,7 +108,7 @@ Set .python-version to 3.12. Ignore .venv and generated caches/raw evidence, but
 
 README states that AstrMesh is a standalone Yanvo technical reserve, not a plugin; it is not an official rescue system; G0/P0 claims require verified manifests.
 
-- [ ] **Step 5: lock, validate and commit**
+- [x] **Step 5: lock, validate and commit**
 
 ~~~powershell
 uv lock
@@ -144,7 +144,7 @@ Expected: all checks exit 0; uv.lock exists and is tracked.
 - Create: src/astrmesh/transport/__init__.py
 - Create: tests/architecture/test_dependency_boundaries.py
 
-- [ ] **Step 1: write the failing package-layout test**
+- [x] **Step 1: write the failing package-layout test**
 
 ~~~python
 from pathlib import Path
@@ -167,7 +167,7 @@ def test_required_packages_exist() -> None:
     assert REQUIRED <= actual
 ~~~
 
-- [ ] **Step 2: run RED**
+- [x] **Step 2: run RED**
 
 ~~~powershell
 uv run pytest tests/architecture/test_dependency_boundaries.py::test_required_packages_exist -q
@@ -175,11 +175,11 @@ uv run pytest tests/architecture/test_dependency_boundaries.py::test_required_pa
 
 Expected: FAIL because package markers are missing.
 
-- [ ] **Step 3: create only package markers**
+- [x] **Step 3: create only package markers**
 
 Each __init__.py contains one module docstring and no behavior.
 
-- [ ] **Step 4: add AST boundary tests**
+- [x] **Step 4: add AST boundary tests**
 
 ~~~python
 import ast
@@ -221,7 +221,7 @@ def test_auth_and_notifications_do_not_import_transport_internals() -> None:
     )
 ~~~
 
-- [ ] **Step 5: run GREEN and commit**
+- [x] **Step 5: run GREEN and commit**
 
 ~~~powershell
 uv run pytest tests/architecture -q
