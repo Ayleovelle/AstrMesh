@@ -236,7 +236,7 @@ def test_pass_requires_accountable_roles(
 @pytest.mark.parametrize(
     ("field", "value"),
     (
-        ("schema_version", "g0-manifest-v2"),
+        ("schema_version", "g0-manifest-v3"),
         ("profile_id", ""),
         ("overall_status", "UNKNOWN"),
         ("generated_at", ""),

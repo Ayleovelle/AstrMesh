@@ -4,7 +4,9 @@ version = "0.1.0.dev1"
 description = "Offline event collaboration and deterministic weak-network laboratory."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "cryptography>=49.0.0",
+]
 
 [project.scripts]
 astrmesh-g0 = "astrmesh.g0.cli:entrypoint"

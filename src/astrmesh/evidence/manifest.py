@@ -7,8 +7,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
-from astrmesh.auth.registry import ActorRegistry, load_actor_registry
+from astrmesh.auth.registry import Actor, ActorRegistry, load_actor_registry
 
+from .approval import approval_message, approval_statement, verify_ed25519
 from .hashes import sha256_file
 from .models import VerificationIssue, VerificationResult
 
@@ -30,6 +31,7 @@ MANIFEST_STATES = (
     "PASS",
 )
 EVIDENCE_ORIGINS = ("analytic", "simulation", "bench_hardware")
+SCHEMA_VERSIONS = ("g0-manifest-v1", "g0-manifest-v2")
 G0_ARTIFACT_REGISTRY = {
     "payload-budget": True,
     "resource-budget": False,
@@ -137,7 +139,7 @@ def unknown_fields(
 def validate_manifest_shape(data: dict[str, Any]) -> list[VerificationIssue]:
     issues = unknown_fields(data, MANIFEST_FIELDS, "", "manifest")
     invalid_fields: list[str] = []
-    if data.get("schema_version") != "g0-manifest-v1":
+    if data.get("schema_version") not in SCHEMA_VERSIONS:
         invalid_fields.append("schema_version")
     if not is_non_empty_string(data.get("profile_id")):
         invalid_fields.append("profile_id")
@@ -218,10 +220,12 @@ def validate_evidence_file_shape(
     return issues
 
 
-def validate_entry_shape(entry: dict[str, Any]) -> list[VerificationIssue]:
+def validate_entry_shape(
+    entry: dict[str, Any], allowed_fields: frozenset[str] = ENTRY_FIELDS
+) -> list[VerificationIssue]:
     artifact_value = entry.get("artifact_id")
     artifact_id = artifact_value if isinstance(artifact_value, str) else ""
-    issues = unknown_fields(entry, ENTRY_FIELDS, artifact_id, "entry")
+    issues = unknown_fields(entry, allowed_fields, artifact_id, "entry")
     invalid_fields: list[str] = []
     if not is_non_empty_string(artifact_value):
         invalid_fields.append("artifact_id")
@@ -344,6 +348,60 @@ def verify_evidence_files(
     return issues
 
 
+def verify_entry_approval(
+    entry: dict[str, Any],
+    artifact_id: str,
+    data: dict[str, Any],
+    generator_actor: Actor | None,
+    approver_actor: Actor | None,
+) -> list[VerificationIssue]:
+    approval = entry.get("approval")
+    if not isinstance(approval, dict):
+        return [issue("MISSING_APPROVAL", artifact_id, "PASS entry requires an approval object")]
+    approval_data = cast(dict[str, Any], approval)
+    approver_key_id = approval_data.get("approver_key_id")
+    approved_at = approval_data.get("approved_at")
+    signature = approval_data.get("signature")
+    if (
+        not is_non_empty_string(approver_key_id)
+        or parse_utc_timestamp(approved_at) is None
+        or not is_non_empty_string(signature)
+    ):
+        return [issue("MISSING_APPROVAL", artifact_id, "approval object is incomplete")]
+    if approver_actor is None:
+        return []
+    assert isinstance(approver_key_id, str)
+    assert isinstance(signature, str)
+    assert isinstance(approved_at, str)
+    key = approver_actor.active_key(approver_key_id)
+    if key is None:
+        return [
+            issue(
+                "APPROVAL_KEY_MISMATCH",
+                artifact_id,
+                "approver_key_id is not an active key of the resolved approver",
+            )
+        ]
+    files = entry.get("files")
+    statement = approval_statement(
+        profile_id=str(data.get("profile_id")),
+        sut_id=str(data.get("sut_id")),
+        source_sha256=str(data.get("source_sha256")),
+        artifact_id=artifact_id,
+        evidence_origin=str(entry.get("evidence_origin")),
+        unresolved_critical_high=entry.get("unresolved_critical_high"),
+        files=files if isinstance(files, list) else [],
+        generator_actor_id=generator_actor.actor_id if generator_actor is not None else "",
+        approver_actor_id=approver_actor.actor_id,
+        approved_at=approved_at,
+    )
+    if not verify_ed25519(key.public_key, signature, approval_message(statement)):
+        return [
+            issue("APPROVAL_SIGNATURE_INVALID", artifact_id, "approval signature does not verify")
+        ]
+    return []
+
+
 def invalid_manifest(detail: str) -> VerificationResult:
     return VerificationResult(
         passed=False,
@@ -368,6 +426,12 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
     if not isinstance(raw_data, dict):
         return invalid_manifest("manifest must be an object")
     data = cast(dict[str, Any], raw_data)
+    schema_version = data.get("schema_version")
+    allowed_entry_fields = (
+        ENTRY_FIELDS | frozenset({"approval"})
+        if schema_version == "g0-manifest-v2"
+        else ENTRY_FIELDS
+    )
     entries_value = data.get("entries")
     if not isinstance(entries_value, list):
         return invalid_manifest("manifest entries must be an array")
@@ -384,7 +448,7 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
         entry = cast(dict[str, Any], value)
         artifact_value = entry.get("artifact_id")
         artifact_id = artifact_value if isinstance(artifact_value, str) else ""
-        issues.extend(validate_entry_shape(entry))
+        issues.extend(validate_entry_shape(entry, allowed_entry_fields))
         if artifact_id in seen_artifacts:
             issues.append(
                 issue(
@@ -449,6 +513,8 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
                             f"PASS requires a non-empty {field}",
                         )
                     )
+            generator_actor = None
+            approver_actor = None
             if is_non_empty_string(generator) and is_non_empty_string(approver):
                 assert isinstance(generator, str)
                 assert isinstance(approver, str)
@@ -490,6 +556,10 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
                             "evidence generator cannot approve the same artifact",
                         )
                     )
+            if schema_version == "g0-manifest-v2":
+                issues.extend(
+                    verify_entry_approval(entry, artifact_id, data, generator_actor, approver_actor)
+                )
             if entry.get("unresolved_critical_high") != 0:
                 issues.append(
                     issue(
@@ -522,13 +592,14 @@ def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> Ver
 
     requested_pass = data.get("overall_status") == "PASS"
     if requested_pass:
-        issues.append(
-            issue(
-                "UNSIGNED_APPROVAL_PROTOCOL",
-                "",
-                "overall PASS requires signed approval verification that is not yet implemented",
+        if schema_version != "g0-manifest-v2":
+            issues.append(
+                issue(
+                    "UNSIGNED_APPROVAL_PROTOCOL",
+                    "",
+                    "overall PASS requires the signed approval protocol (g0-manifest-v2)",
+                )
             )
-        )
         required_artifacts = set(G0_ARTIFACT_REGISTRY)
         for artifact_id in sorted(required_artifacts - seen_artifacts):
             issues.append(
