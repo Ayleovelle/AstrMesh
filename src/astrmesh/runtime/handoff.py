@@ -55,6 +55,10 @@ class HandoffCoordinator:
             return None
 
         intent = build_intent_from_outbox(record)
+
+        if fail_at == "before-sidecar-submit":
+            raise RuntimeError("before-sidecar-submit")
+
         result = self._sidecar.submit(intent)
 
         if fail_at == "after-sidecar-commit":

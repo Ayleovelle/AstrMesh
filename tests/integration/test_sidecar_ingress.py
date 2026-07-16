@@ -1,6 +1,8 @@
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from astrmesh.contracts.sidecar_v0 import PermanentReject, RejectCode, RetryableReject
 from astrmesh.sidecar.ingress import SidecarIngress
 from astrmesh.storage.database import open_runtime_database
@@ -45,3 +47,15 @@ def test_hard_capacity_is_retryable(tmp_path: Path) -> None:
     assert isinstance(result, RetryableReject)
     assert result.code is RejectCode.CAPACITY
     assert ingress.job_count() == 1
+
+
+def test_crash_before_commit_leaves_no_sidecar_fact(tmp_path: Path) -> None:
+    def fail() -> None:
+        raise RuntimeError("before-sidecar-commit")
+
+    ingress = SidecarIngress(open_runtime_database(tmp_path / "runtime.db"), before_commit=fail)
+
+    with pytest.raises(RuntimeError, match="before-sidecar-commit"):
+        ingress.submit(submit_delivery_intent())
+
+    assert ingress.job_count() == 0
