@@ -24,7 +24,7 @@ Only G0_PASS unlocks production MeshCAP and the complete P0.1 transport slice.
 
 Before G0_PASS, allowed systems under test are limited to repository/tooling, evidence verification, hardware/ACK probes, candidate profiles and threat model, an independent tools/g0 reference codec, disposable spikes, and wire-independent ledger code. Production src code must not import tools/g0 or spikes. Every final P0 candidate repeats resource, security, UX and hardware tests; a spike cannot certify the product.
 
-Manifest states are DRAFT, NOT_RUN, BLOCKED_HARDWARE, FAIL and PASS. Each entry records evidence_origin as analytic, simulation or bench_hardware. A generator may write measurements but may never approve its own PASS.
+Manifest states are DRAFT, NOT_RUN, BLOCKED_HARDWARE, FAIL and PASS. Each entry records evidence_origin as analytic, simulation or bench_hardware. A generator may write measurements but may never approve its own PASS. Self-certification is blocked by resolving generator and approver to distinct active identities in the shared actor registry (`contracts/actors/actor-registry-v1.json`); no G0_PASS may be declared until the manifest-v2 signed-approval protocol (Ed25519 over the approval statement) is implemented and tested, and until then the verifier fails closed with `UNSIGNED_APPROVAL_PROTOCOL` on any PASS (design: `docs/superpowers/decisions/2026-07-17-g0-approver-identity-hardening.md`).
 
 ### Task 1: Initialize Git And The Python Baseline
 
@@ -1147,7 +1147,7 @@ Dispatch a fresh specification reviewer, then a separate code-quality reviewer. 
 2. package and SQL ownership tests pass;
 3. T1/T2/T3 crash and concurrency tests converge without duplicate facts;
 4. profile/vector artifacts are immutable and a changed value requires a new profile id;
-5. manifest approval is independent and hardware evidence cannot use analytic/simulation origin;
+5. manifest approval is independent — the verifier resolves generator and approver to distinct active actors in `contracts/actors/actor-registry-v1.json` and (g0-manifest-v2) verifies an Ed25519 approval signature bound to the entry's artifact_id, source_sha256 and evidence-file hashes against the resolved approver's registered active public key; until that signed-approval verification exists with observed-RED coverage, any `overall_status: PASS` yields `UNSIGNED_APPROVAL_PROTOCOL` and no G0_PASS may be declared — and hardware evidence cannot use analytic/simulation origin (design: `docs/superpowers/decisions/2026-07-17-g0-approver-identity-hardening.md`);
 6. G0 remains BLOCKED_HARDWARE with no active-g0.json;
 7. no production MeshCAP codec, Meshtastic adapter or Lab shortcut exists.
 
