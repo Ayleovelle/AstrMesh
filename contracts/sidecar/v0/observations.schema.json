@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yanvo.local/astrmesh/contracts/sidecar/v0/observations.schema.json",
+  "title": "AstrMesh Sidecar Observation v0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "watermark", "correlation_id", "job_id", "observed_at"],
+  "properties": {
+    "kind": {
+      "enum": [
+        "INTENT_ACCEPTED",
+        "ATTEMPT_STARTED",
+        "TRANSPORT_ACK_OBSERVED",
+        "DELIVERY_FAILED",
+        "ACTION_RESULT"
+      ]
+    },
+    "watermark": { "type": "integer", "minimum": 0 },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "job_id": { "type": ["string", "null"], "minLength": 1 },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|\\+00:00)$"
+    }
+  }
+}

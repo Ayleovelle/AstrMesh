@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yanvo.local/astrmesh/contracts/terminal/action-result-v0.schema.json",
+  "title": "AstrMesh Terminal ACTION_RESULT v0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposal_id", "result_id", "category", "accepted_at", "reject_reason"],
+  "properties": {
+    "proposal_id": { "type": "string", "minLength": 1 },
+    "result_id": { "type": "string", "minLength": 1 },
+    "category": { "enum": ["ACCEPTED", "REJECTED"] },
+    "accepted_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|\\+00:00)$"
+        },
+        { "type": "null" }
+      ]
+    },
+    "reject_reason": { "type": ["string", "null"], "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "const": "ACCEPTED" } } },
+      "then": { "properties": { "accepted_at": { "type": "string" } } }
+    },
+    {
+      "if": { "properties": { "category": { "const": "REJECTED" } } },
+      "then": { "properties": { "reject_reason": { "type": "string" } } }
+    }
+  ]
+}

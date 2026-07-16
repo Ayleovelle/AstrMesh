@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from astrmesh.auth.models import ActorAuthorization, Grant
+from astrmesh.contracts.sidecar_v0 import SubmitDeliveryIntent
 from astrmesh.eventgrid.commands import PUBLISH_EVENT, CreateLocalEvent
 
 ISSUED = datetime(2026, 7, 16, tzinfo=UTC)
@@ -35,4 +36,25 @@ def local_resource_low_command(command_id: str = "cmd-create-001") -> CreateLoca
         title="B 区饮水点断供",
         short_text="B 区饮水点需要补水",
         drill=False,
+    )
+
+
+def submit_delivery_intent(command_id: str = "cmd-deliver-001") -> SubmitDeliveryIntent:
+    return SubmitDeliveryIntent(
+        contract_version="0",
+        command_id=command_id,
+        idempotency_key="idem-water-b-001",
+        actor_id="operator-001",
+        auth_projection_revision=1,
+        requested_at=ISSUED,
+        correlation_id="corr-water-b-001",
+        canonical_event_id="evt-water-b-001",
+        event_revision=1,
+        operation="CREATE",
+        target_policy="terminal-b-zone-v0",
+        codec_profile="meshcap-candidate-v0",
+        transport_profile="meshtastic-candidate-v0",
+        priority=100,
+        expires_at=ISSUED + timedelta(hours=2),
+        tombstone_horizon_seconds=14400,
     )

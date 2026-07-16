@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yanvo.local/astrmesh/contracts/sidecar/v0/commands.schema.json",
+  "title": "AstrMesh Sidecar Submit Delivery Intent v0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "command_id",
+    "idempotency_key",
+    "actor_id",
+    "auth_projection_revision",
+    "requested_at",
+    "correlation_id",
+    "canonical_event_id",
+    "event_revision",
+    "operation",
+    "target_policy",
+    "codec_profile",
+    "transport_profile",
+    "priority",
+    "expires_at",
+    "tombstone_horizon_seconds"
+  ],
+  "properties": {
+    "contract_version": { "type": "string", "pattern": "^0(\\.[0-9]+)?$" },
+    "command_id": { "type": "string", "minLength": 1 },
+    "idempotency_key": { "type": "string", "minLength": 1 },
+    "actor_id": { "type": "string", "minLength": 1 },
+    "auth_projection_revision": { "type": "integer", "minimum": 1 },
+    "requested_at": { "$ref": "#/$defs/utc_timestamp" },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "canonical_event_id": { "type": "string", "minLength": 1 },
+    "event_revision": { "type": "integer", "minimum": 1 },
+    "operation": { "enum": ["CREATE", "UPDATE", "CANCEL", "CLEAR"] },
+    "target_policy": { "type": "string", "minLength": 1 },
+    "codec_profile": { "type": "string", "minLength": 1 },
+    "transport_profile": { "type": "string", "minLength": 1 },
+    "priority": { "type": "integer" },
+    "expires_at": {
+      "oneOf": [{ "$ref": "#/$defs/utc_timestamp" }, { "type": "null" }]
+    },
+    "tombstone_horizon_seconds": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|\\+00:00)$"
+    }
+  }
+}
