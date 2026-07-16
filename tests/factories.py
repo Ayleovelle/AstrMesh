@@ -1,10 +1,16 @@
 """Explicit test fixtures. No production defaults supply source facts."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from astrmesh.auth.models import ActorAuthorization, Grant
 from astrmesh.contracts.sidecar_v0 import SubmitDeliveryIntent
 from astrmesh.eventgrid.commands import PUBLISH_EVENT, CreateLocalEvent
+from astrmesh.eventgrid.outbox_service import EventGridOutboxService
+from astrmesh.eventgrid.service import EventGridService
+from astrmesh.sidecar.ingress import SidecarIngress
+from astrmesh.storage.database import open_runtime_database
 
 ISSUED = datetime(2026, 7, 16, tzinfo=UTC)
 
@@ -57,4 +63,24 @@ def submit_delivery_intent(command_id: str = "cmd-deliver-001") -> SubmitDeliver
         priority=100,
         expires_at=ISSUED + timedelta(hours=2),
         tombstone_horizon_seconds=14400,
+    )
+
+
+@dataclass
+class CommittedRuntime:
+    eventgrid: EventGridOutboxService
+    sidecar: SidecarIngress
+
+
+def committed_resource_low(
+    database_path: Path, *, sidecar_capacity: int | None = None
+) -> CommittedRuntime:
+    # Two independent connections to one Runtime database; the ledgers never
+    # share a transaction or connection context.
+    eventgrid_connection = open_runtime_database(database_path)
+    EventGridService(eventgrid_connection).create_local_event(local_resource_low_command())
+    sidecar_connection = open_runtime_database(database_path)
+    return CommittedRuntime(
+        eventgrid=EventGridOutboxService(eventgrid_connection),
+        sidecar=SidecarIngress(sidecar_connection, capacity=sidecar_capacity),
     )
