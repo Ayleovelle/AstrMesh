@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from astrmesh.auth.registry import Actor, ActorRegistry
 from astrmesh.evidence import hashes as evidence_hashes
 from astrmesh.evidence import manifest as manifest_module
 from astrmesh.evidence.manifest import verify_g0_manifest
@@ -33,6 +34,14 @@ HARDWARE_ARTIFACT_IDS = frozenset(
         "ack-semantics",
         "terminal-spike",
     }
+)
+TEST_REGISTRY = ActorRegistry.from_actors(
+    (
+        Actor("hardware-integrator", "Hardware Integrator", (), "active", ("generate", "approve")),
+        Actor(
+            "independent-reviewer", "Independent Reviewer", (), "active", ("generate", "approve")
+        ),
+    )
 )
 
 
@@ -136,7 +145,7 @@ def test_evidence_path_cannot_escape_manifest_directory(tmp_path: Path) -> None:
 def test_pass_entry_cannot_approve_its_own_evidence(tmp_path: Path) -> None:
     entry = pass_entry(approver="hardware-integrator")
 
-    result = verify_g0_manifest(write_manifest(tmp_path, [entry]))
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=TEST_REGISTRY)
 
     assert result.passed is False
     assert "SELF_APPROVAL" in {issue.code for issue in result.issues}
@@ -299,14 +308,21 @@ def test_missing_evidence_file_is_rejected(tmp_path: Path) -> None:
     assert "MISSING_FILE" in {issue.code for issue in result.issues}
 
 
-def test_valid_independent_pass_is_accepted(tmp_path: Path) -> None:
+def test_valid_manifest_is_blocked_by_unsigned_approval_latch(tmp_path: Path) -> None:
     report = tmp_path / "report.txt"
     report.write_text("measured", encoding="utf-8")
 
-    result = verify_g0_manifest(write_manifest(tmp_path, required_pass_entries()))
+    result = verify_g0_manifest(
+        write_manifest(tmp_path, required_pass_entries()), registry=TEST_REGISTRY
+    )
 
-    assert result.passed is True
-    assert result.issues == ()
+    # An otherwise fully-valid PASS manifest still cannot verify: the signed-approval
+    # protocol (actor-registry resolution + Ed25519 approval, g0-manifest-v2) is not yet
+    # implemented, so the verifier fails closed. Generator and approver resolve to distinct
+    # active registered actors, so the latch is the SOLE remaining issue, proving the
+    # manifest is valid on every other axis and only the approval gate blocks it.
+    assert result.passed is False
+    assert {issue.code for issue in result.issues} == {"UNSIGNED_APPROVAL_PROTOCOL"}
 
 
 def test_json_schema_closes_every_object_shape() -> None:
@@ -423,29 +439,86 @@ def test_self_approval_normalizes_identity(
 ) -> None:
     entry = pass_entry(generator=generator, approver=approver)
 
-    result = verify_g0_manifest(write_manifest(tmp_path, [entry]))
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=TEST_REGISTRY)
 
     assert result.passed is False
     assert "SELF_APPROVAL" in {issue.code for issue in result.issues}
 
 
 @pytest.mark.parametrize(
-    ("generator", "approver"),
+    "approver",
     (
-        ("mallory", "mallory​"),
-        ("mallory", "mal‌lory"),
-        ("mallory", "mallory﻿"),
-        ("José", "José"),
+        "hardware-integrator​",
+        "hardware-‌integrator",
+        "hardware-integrator﻿",
     ),
 )
-def test_self_approval_resists_invisible_and_composition_evasion(
-    tmp_path: Path,
-    generator: str,
-    approver: str,
-) -> None:
-    entry = pass_entry(generator=generator, approver=approver)
+def test_self_approval_resists_invisible_evasion(tmp_path: Path, approver: str) -> None:
+    entry = pass_entry(generator="hardware-integrator", approver=approver)
 
-    result = verify_g0_manifest(write_manifest(tmp_path, [entry]))
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=TEST_REGISTRY)
+
+    assert result.passed is False
+    assert "SELF_APPROVAL" in {issue.code for issue in result.issues}
+
+
+def test_unregistered_generator_and_approver_are_rejected(tmp_path: Path) -> None:
+    empty = ActorRegistry.from_actors(())
+    entry = pass_entry(generator="mallory", approver="mallory-two")
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=empty)
+
+    codes = {issue.code for issue in result.issues}
+    assert result.passed is False
+    assert "UNKNOWN_GENERATOR" in codes
+    assert "UNKNOWN_APPROVER" in codes
+
+
+def test_approver_without_approve_capability_is_rejected(tmp_path: Path) -> None:
+    registry = ActorRegistry.from_actors(
+        (
+            Actor("gen-actor", "Gen", (), "active", ("generate",)),
+            Actor("rev-actor", "Rev", (), "active", ("generate",)),
+        )
+    )
+    entry = pass_entry(generator="gen-actor", approver="rev-actor")
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=registry)
+
+    assert result.passed is False
+    assert "APPROVER_NOT_AUTHORIZED" in {issue.code for issue in result.issues}
+
+
+def test_revoked_approver_is_rejected(tmp_path: Path) -> None:
+    registry = ActorRegistry.from_actors(
+        (
+            Actor("gen-actor", "Gen", (), "active", ("generate",)),
+            Actor("rev-actor", "Rev", (), "revoked", ("approve",)),
+        )
+    )
+    entry = pass_entry(generator="gen-actor", approver="rev-actor")
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=registry)
+
+    assert result.passed is False
+    assert "UNKNOWN_APPROVER" in {issue.code for issue in result.issues}
+
+
+def test_alias_resolved_self_approval_is_rejected(tmp_path: Path) -> None:
+    registry = ActorRegistry.from_actors(
+        (
+            Actor(
+                "solo-operator",
+                "Solo",
+                ("hardware-integrator", "independent-reviewer"),
+                "active",
+                ("generate", "approve"),
+            ),
+        )
+    )
+    entry = pass_entry(generator="hardware-integrator", approver="independent-reviewer")
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]), registry=registry)
 
     assert result.passed is False
     assert "SELF_APPROVAL" in {issue.code for issue in result.issues}

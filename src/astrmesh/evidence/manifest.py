@@ -2,13 +2,25 @@
 
 import json
 import re
-import unicodedata
 from datetime import datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
+from astrmesh.auth.registry import ActorRegistry, load_actor_registry
+
 from .hashes import sha256_file
 from .models import VerificationIssue, VerificationResult
+
+_ACTOR_REGISTRY_PATH = (
+    Path(__file__).resolve().parents[3] / "contracts" / "actors" / "actor-registry-v1.json"
+)
+
+
+@lru_cache(maxsize=1)
+def _default_registry() -> ActorRegistry:
+    return load_actor_registry(_ACTOR_REGISTRY_PATH)
+
 
 MANIFEST_STATES = (
     "DRAFT",
@@ -90,22 +102,6 @@ def is_non_empty_string(value: object) -> bool:
 
 def is_sha256(value: object) -> bool:
     return isinstance(value, str) and SHA256_PATTERN.fullmatch(value) is not None
-
-
-def normalize_identity(value: str) -> str:
-    """Collapse cosmetic differences so a generator cannot disguise itself as an
-    independent approver behind invisible or normalization-equivalent characters.
-
-    NFKC folds compatibility/composition variants (NFC vs NFD, full-width forms),
-    control and format characters (zero-width space, ZWNJ, BOM) are dropped, and
-    surrounding whitespace and case are removed. The comparison therefore treats
-    two identities that render identically to a human auditor as the same actor.
-    """
-    normalized = unicodedata.normalize("NFKC", value)
-    visible = "".join(
-        character for character in normalized if unicodedata.category(character) not in ("Cc", "Cf")
-    )
-    return visible.strip().casefold()
 
 
 def parse_utc_timestamp(value: object) -> datetime | None:
@@ -355,7 +351,8 @@ def invalid_manifest(detail: str) -> VerificationResult:
     )
 
 
-def verify_g0_manifest(path: Path) -> VerificationResult:
+def verify_g0_manifest(path: Path, registry: ActorRegistry | None = None) -> VerificationResult:
+    active_registry = registry if registry is not None else _default_registry()
     try:
         raw_data: Any = json.loads(
             path.read_text(encoding="utf-8"),
@@ -452,10 +449,40 @@ def verify_g0_manifest(path: Path) -> VerificationResult:
                             f"PASS requires a non-empty {field}",
                         )
                     )
-            if isinstance(generator, str) and isinstance(approver, str):
-                normalized_generator = normalize_identity(generator)
-                normalized_approver = normalize_identity(approver)
-                if normalized_generator and normalized_generator == normalized_approver:
+            if is_non_empty_string(generator) and is_non_empty_string(approver):
+                assert isinstance(generator, str)
+                assert isinstance(approver, str)
+                generator_actor = active_registry.resolve(generator)
+                approver_actor = active_registry.resolve(approver)
+                if generator_actor is None or not generator_actor.is_active():
+                    issues.append(
+                        issue(
+                            "UNKNOWN_GENERATOR",
+                            artifact_id,
+                            "generator must resolve to an active registered actor",
+                        )
+                    )
+                if approver_actor is None or not approver_actor.is_active():
+                    issues.append(
+                        issue(
+                            "UNKNOWN_APPROVER",
+                            artifact_id,
+                            "approver must resolve to an active registered actor",
+                        )
+                    )
+                elif not approver_actor.can("approve"):
+                    issues.append(
+                        issue(
+                            "APPROVER_NOT_AUTHORIZED",
+                            artifact_id,
+                            "approver lacks the approve capability",
+                        )
+                    )
+                if (
+                    generator_actor is not None
+                    and approver_actor is not None
+                    and generator_actor.actor_id == approver_actor.actor_id
+                ):
                     issues.append(
                         issue(
                             "SELF_APPROVAL",
@@ -495,6 +522,13 @@ def verify_g0_manifest(path: Path) -> VerificationResult:
 
     requested_pass = data.get("overall_status") == "PASS"
     if requested_pass:
+        issues.append(
+            issue(
+                "UNSIGNED_APPROVAL_PROTOCOL",
+                "",
+                "overall PASS requires signed approval verification that is not yet implemented",
+            )
+        )
         required_artifacts = set(G0_ARTIFACT_REGISTRY)
         for artifact_id in sorted(required_artifacts - seen_artifacts):
             issues.append(

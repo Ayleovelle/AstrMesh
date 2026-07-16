@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yanvo.local/astrmesh/contracts/actors/actor-registry-v1.schema.json",
+  "title": "AstrMesh Actor Registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "actors"],
+  "properties": {
+    "schema_version": { "const": "actor-registry-v1" },
+    "actors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/actor" }
+    }
+  },
+  "$defs": {
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_id",
+        "display_name",
+        "aliases",
+        "status",
+        "evidence_capabilities"
+      ],
+      "properties": {
+        "actor_id": { "type": "string", "minLength": 1 },
+        "display_name": { "type": "string", "minLength": 1 },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "status": { "enum": ["active", "revoked", "pending"] },
+        "evidence_capabilities": {
+          "type": "array",
+          "items": { "enum": ["generate", "approve"] }
+        },
+        "verified": { "type": "object" },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key_id", "algorithm", "public_key", "status"],
+            "properties": {
+              "key_id": { "type": "string", "minLength": 1 },
+              "algorithm": { "const": "ed25519" },
+              "public_key": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "status": { "enum": ["active", "revoked"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}
