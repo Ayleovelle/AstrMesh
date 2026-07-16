@@ -113,14 +113,9 @@
         "generator",
         "approver",
         "unresolved_critical_high",
-        "started_at",
-        "finished_at",
-        "command",
-        "exit_code",
         "sut_id",
         "source_sha256",
-        "environment",
-        "files"
+        "environment"
       ],
       "properties": {
         "artifact_id": {
@@ -197,6 +192,13 @@
             }
           },
           "then": {
+            "required": [
+              "started_at",
+              "finished_at",
+              "command",
+              "exit_code",
+              "files"
+            ],
             "properties": {
               "generator": {
                 "minLength": 1

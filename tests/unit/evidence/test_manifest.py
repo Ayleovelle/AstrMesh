@@ -660,3 +660,56 @@ def test_changed_evidence_file_is_reported(
 
     assert result.passed is False
     assert "FILE_READ_ERROR" in {issue.code for issue in result.issues}
+
+
+RUN_ONLY_FIELDS = ("started_at", "finished_at", "command", "exit_code", "files")
+
+
+def pending_entry(**overrides: object) -> dict[str, object]:
+    entry: dict[str, object] = {
+        "artifact_id": "wire-vectors",
+        "status": "NOT_RUN",
+        "evidence_origin": "analytic",
+        "responsible_role": "meshcap-owner",
+        "generator": "",
+        "approver": "",
+        "unresolved_critical_high": 0,
+        "sut_id": "meshtastic-pair-a-b",
+        "source_sha256": SOURCE_HASH,
+        "environment": {
+            "os": "windows",
+            "minimum_host": "x86_64-python-3.12",
+        },
+    }
+    entry.update(overrides)
+    return entry
+
+
+@pytest.mark.parametrize("status", ("DRAFT", "NOT_RUN", "BLOCKED_HARDWARE"))
+def test_pending_entry_may_omit_run_only_fields(tmp_path: Path, status: str) -> None:
+    entry = pending_entry(status=status)
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry], overall_status=status))
+
+    assert result.passed is False
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize("field", RUN_ONLY_FIELDS)
+def test_pass_entry_still_requires_run_fields(tmp_path: Path, field: str) -> None:
+    entry = pass_entry()
+    del entry[field]
+
+    result = verify_g0_manifest(write_manifest(tmp_path, [entry]))
+
+    assert result.passed is False
+    assert "INVALID_ENTRY" in {issue.code for issue in result.issues}
+
+
+def test_schema_requires_run_fields_only_for_pass() -> None:
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    entry = schema["$defs"]["entry"]
+    run_fields = set(RUN_ONLY_FIELDS)
+
+    assert run_fields.isdisjoint(entry["required"])
+    assert run_fields <= set(entry["allOf"][0]["then"]["required"])

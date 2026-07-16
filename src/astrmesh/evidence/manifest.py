@@ -248,23 +248,38 @@ def validate_entry_shape(entry: dict[str, Any]) -> list[VerificationIssue]:
     open_risks = entry.get("unresolved_critical_high")
     if not isinstance(open_risks, int) or isinstance(open_risks, bool) or open_risks < 0:
         invalid_fields.append("unresolved_critical_high")
-    for field in ("started_at", "finished_at"):
-        if parse_utc_timestamp(entry.get(field)) is None:
-            invalid_fields.append(field)
-    for field in ("command", "sut_id"):
-        if not is_non_empty_string(entry.get(field)):
-            invalid_fields.append(field)
-    exit_code = entry.get("exit_code")
-    if not isinstance(exit_code, int) or isinstance(exit_code, bool):
-        invalid_fields.append("exit_code")
+    if not is_non_empty_string(entry.get("sut_id")):
+        invalid_fields.append("sut_id")
     if not is_sha256(entry.get("source_sha256")):
         invalid_fields.append("source_sha256")
     issues.extend(validate_environment(entry.get("environment"), artifact_id))
+
+    # Run-only evidence facts are required for PASS (a completed, verified run)
+    # and optional for pending states (DRAFT/NOT_RUN/BLOCKED_HARDWARE), so a
+    # not-yet-run artifact is never forced to invent a command, exit code or
+    # timestamps. When a pending entry does provide one, it is still validated.
+    requires_run_evidence = status == "PASS"
+    for field in ("started_at", "finished_at"):
+        value = entry.get(field)
+        if value is None and not requires_run_evidence:
+            continue
+        if parse_utc_timestamp(value) is None:
+            invalid_fields.append(field)
+    command = entry.get("command")
+    if (command is not None or requires_run_evidence) and not is_non_empty_string(command):
+        invalid_fields.append("command")
+    exit_code = entry.get("exit_code")
+    if (exit_code is not None or requires_run_evidence) and (
+        not isinstance(exit_code, int) or isinstance(exit_code, bool)
+    ):
+        invalid_fields.append("exit_code")
     files = entry.get("files")
-    if not isinstance(files, list):
+    if files is None and not requires_run_evidence:
+        pass
+    elif not isinstance(files, list):
         invalid_fields.append("files")
     else:
-        if status == "PASS" and not files:
+        if requires_run_evidence and not files:
             invalid_fields.append("files")
         for evidence_file in files:
             issues.extend(validate_evidence_file_shape(evidence_file, artifact_id))
