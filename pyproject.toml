@@ -6,6 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+astrmesh-g0 = "astrmesh.g0.cli:entrypoint"
+
 [dependency-groups]
 dev = [
     "pre-commit>=4.0",
