@@ -3,6 +3,8 @@ name = "astrmesh"
 version = "0.1.0.dev1"
 description = "Offline event collaboration and deterministic weak-network laboratory."
 readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "cryptography>=49.0.0",
