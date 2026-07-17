@@ -10,10 +10,12 @@ dependencies = [
     "cryptography>=49.0.0",
     "fastapi>=0.139.2",
     "httpx>=0.28.1",
+    "uvicorn>=0.51.0",
 ]
 
 [project.scripts]
 astrmesh-g0 = "astrmesh.g0.cli:entrypoint"
+astrmesh-runtime = "astrmesh.runtime.server:entrypoint"
 
 [dependency-groups]
 dev = [
