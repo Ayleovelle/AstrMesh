@@ -1,0 +1,89 @@
+name: '🎨 设计 / 交互建议'
+title: '[Design] '
+description: 提交库 API、CLI、G0 门禁契约或使用体验方面的建议。
+labels: [ 'type/design' ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢您抽出时间提出设计建议！如果您对库 API 的形状（`astrmesh.evidence` / `astrmesh.eventgrid` / `astrmesh.sidecar` / `astrmesh.auth` 等）、`astrmesh-g0` CLI 的子命令与退出码划分、G0 门禁契约（candidate profiles、approval manifest），或整体使用体验有改进想法，欢迎通过该模板与我们分享。
+
+  - type: textarea
+    attributes:
+      label: 你想改进的设计是什么？
+      description: 请描述当前存在的问题，或你希望优化的体验环节。
+      placeholder: >
+        如: `verify_g0_manifest(...)` 的返回结构没有明确区分“候选无效”与“硬件证据缺失”，下游需要自己再判断一次。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 当前体验中的问题
+      description: 请说明当前设计让你感到困惑、不顺畅或效率较低的地方。
+      placeholder: >
+        如: 首次运行 astrmesh-g0 时不清楚 verify / probe-hardware / show 三个子命令的分工，也不清楚退出码 2 是否代表失败。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 建议的改进方案
+      description: 请描述你的改进思路。可以是文字说明、接口签名建议、参数/返回结构调整，或交互草案。
+      placeholder: >
+        如: 为 verify 增加结构化的诊断字段；为 EventGrid 的 deterministic merge 暴露更明确的冲突来源信息。
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: 建议主要涉及哪一类设计问题？
+      description: 请选择最接近的一项。
+      multiple: false
+      options:
+        - '库 API 设计（参数 / 返回结构 / astrmesh.evidence / astrmesh.eventgrid / astrmesh.sidecar / astrmesh.auth 等模块划分）'
+        - 'CLI（astrmesh-g0 子命令、参数与退出码）设计'
+        - 'G0 门禁契约（candidate profiles、approval manifest、Ed25519 approval）设计'
+        - '整体使用体验（安装、上手、诚实状态呈现）'
+        - '其他'
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 使用场景
+      description: 请描述该设计建议最常出现在哪类使用场景中。
+      placeholder: >
+        如: 首次运行 astrmesh-g0 verify 时、编写 candidate profile 时、通过库导入消费 EventGrid revisions 时、核对 G0 evidence_state 时等。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 参考资料（可选）
+      description: >
+        如接口草案、截图、示意图、其他项目的类似设计案例或你整理的流程说明，都可以附在这里。
+      placeholder: >
+        可粘贴代码草案、截图链接、参考接口或其他辅助材料。
+    validations:
+      required: false
+
+  - type: checkboxes
+    attributes:
+      label: 你愿意参与后续设计讨论或提交 PR 吗？
+      description: >
+        这不是必须的，但如果你愿意继续参与，我们会非常欢迎。
+      options:
+        - label: 是的，我愿意继续参与设计讨论或提交 PR!
+
+  - type: checkboxes
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: >
+            我已阅读并同意遵守该项目的 [行为准则](https://docs.github.com/zh/site-policy/github-terms/github-community-code-of-conduct)。
+          required: true
+
+  - type: markdown
+    attributes:
+      value: "感谢您填写我们的表单！"

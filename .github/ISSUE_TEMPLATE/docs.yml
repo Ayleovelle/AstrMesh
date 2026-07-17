@@ -1,0 +1,93 @@
+name: '📚 文档改进建议'
+description: 提交文档错误、缺失说明或改进建议。
+title: '[Docs] '
+labels: [ 'type/docs' ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢您抽出时间帮助我们改进文档！如果您发现 README（EN / 中）、`docs/` 下的规格与计划、CLI 使用引导、库导入示例或 G0 门禁说明存在错误、缺失或难以理解的地方，请通过该模板告诉我们。
+
+  - type: textarea
+    attributes:
+      label: 文档问题描述
+      description: 请简要说明你发现了什么问题。
+      placeholder: >
+        如: README 中 G0 门禁为何恒为 BLOCKED_HARDWARE 的说明过于简略，实际阅读时不清楚一次真实 G0_PASS 需要哪些前置证据。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 涉及的文档位置
+      description: 请提供相关文档名称、章节标题或文件路径。
+      placeholder: >
+        如: README.md 的 "Using it as a library" 章节，README.zh-CN.md 对应段落，或 docs/superpowers/ 下的某份规格 / 计划 / 评审。
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: 你期望如何改进？
+      description: 请描述你认为更清晰的写法、应补充的信息，或你希望看到的示例。
+      placeholder: >
+        如: 希望补充 astrmesh-g0 verify / probe-hardware / show 各子命令的退出码含义，以及库导入方式下 astrmesh.evidence / astrmesh.eventgrid 的最小示例。
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: 文档问题类型
+      description: 请选择最接近的一项。
+      options:
+        - '内容错误或过期'
+        - '说明缺失或不完整'
+        - '示例不足或难以复现'
+        - '表述不清晰，容易误解'
+        - '中英文版本（README.md / README.zh-CN.md）不一致'
+        - '排版、格式或链接问题'
+        - '其他'
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: 相关使用方式（可选）
+      description: 如果该文档问题只与某种用法相关，请选择最接近的一项；如与所有用法通用，可留空。
+      options:
+        - '命令行工具 (uv run astrmesh-g0 verify / probe-hardware / show)'
+        - '作为 Python 库导入 (import astrmesh / astrmesh.evidence / astrmesh.eventgrid ...)'
+        - '通用，与使用方式无关'
+
+  - type: textarea
+    attributes:
+      label: 使用背景（可选）
+      description: 如果该问题与你的 AstrMesh 版本、Python 版本或安装方式有关，可以在这里补充。
+      placeholder: >
+        如: AstrMesh 0.1.0.dev1，Python 3.12，uv sync 源码安装。
+
+  - type: textarea
+    attributes:
+      label: 可参考的内容（可选）
+      description: 如你已经写好了建议文案、示例命令、截图或对照资料，可在这里附上。
+      placeholder: >
+        可粘贴建议文本、示例命令、截图链接或其他补充材料。
+
+  - type: checkboxes
+    attributes:
+      label: 你愿意提交 PR 吗？
+      description: 这不是必须的，但我们欢迎您直接参与文档改进。
+      options:
+        - label: 是的，我愿意提交 PR!
+
+  - type: checkboxes
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: >
+            我已阅读并同意遵守该项目的 [行为准则](https://docs.github.com/zh/site-policy/github-terms/github-community-code-of-conduct)。
+          required: true
+
+  - type: markdown
+    attributes:
+      value: '感谢您填写我们的表单！'
